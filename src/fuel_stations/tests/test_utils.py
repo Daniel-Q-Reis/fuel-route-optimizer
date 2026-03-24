@@ -2,7 +2,7 @@
 
 from django.test import TestCase
 
-from fuel_stations.utils.geo import get_bounding_box, haversine
+from fuel_stations.utils.geo import get_bounding_box, haversine, simplify_geometry
 
 
 class HaversineTest(TestCase):
@@ -123,3 +123,50 @@ class BoundingBoxTest(TestCase):
 
         # Should be approximately equal (within 10%)
         self.assertAlmostEqual(lat_delta, lon_delta, delta=lat_delta * 0.1)
+
+
+class GeometrySimplificationTest(TestCase):
+    """Test cases for geometry simplification."""
+
+    def test_simplify_geometry_preserves_endpoints(self) -> None:
+        """First and last points must always be retained."""
+        geometry = [
+            (34.0, -118.0),
+            (34.01, -117.99),
+            (34.02, -117.98),
+            (34.03, -117.97),
+        ]
+
+        simplified = simplify_geometry(geometry, tolerance_miles=0.06)
+
+        self.assertEqual(simplified[0], geometry[0])
+        self.assertEqual(simplified[-1], geometry[-1])
+
+    def test_simplify_geometry_reduces_nearly_straight_path(self) -> None:
+        """Nearly straight paths should collapse to fewer points."""
+        geometry = [
+            (34.0000, -118.0000),
+            (34.0005, -117.9995),
+            (34.0010, -117.9990),
+            (34.0015, -117.9985),
+            (34.0020, -117.9980),
+        ]
+
+        simplified = simplify_geometry(geometry, tolerance_miles=0.1)
+
+        self.assertLess(len(simplified), len(geometry))
+        self.assertGreaterEqual(len(simplified), 2)
+
+    def test_simplify_geometry_keeps_turning_point(self) -> None:
+        """A significant bend should be preserved after simplification."""
+        geometry = [
+            (34.0000, -118.0000),
+            (34.0010, -118.0000),
+            (34.0020, -118.0000),
+            (34.0020, -117.9980),
+            (34.0020, -117.9960),
+        ]
+
+        simplified = simplify_geometry(geometry, tolerance_miles=0.01)
+
+        self.assertIn((34.0020, -118.0000), simplified)

@@ -88,10 +88,11 @@ See [ADR 0002](docs/adr/0002-external-api-strategy-rate-limiting.md) for details
 
 3. Algorithm executes (Greedy with Look-Ahead):
    a. Divide route into 500-mile segments
-   b. For each segment:
-      - Query PostgreSQL (bounding box + Haversine)
-      - Select cheapest station within range
-   c. Calculate total cost (distance ÷ 10 MPG × avg price)
+   b. Simplify route geometry with RDP (100m tolerance, configurable)
+   c. For each segment:
+       - Query PostgreSQL (bounding box + Haversine)
+       - Select cheapest station within range
+   d. Calculate total cost (distance ÷ 10 MPG × avg price)
 
 4. Response JSON:
    {
@@ -143,6 +144,12 @@ All Architecture Decision Records are documented in `docs/adr/`:
 - Composite indexes on `(latitude, longitude)` and `retail_price`
 - Query projection (`.only()` for 75% memory reduction)
 - Connection pooling (saves 15ms/request)
+
+### [ADR 0008: Route Geometry Simplification (RDP)](docs/adr/0008-route-geometry-simplification-rdp.md)
+**Optimizations**:
+- Ramer-Douglas-Peucker simplification at 100m tolerance
+- Reduces long-route JSON payload size (~91.6% observed on NY → LA)
+- Improves cached response latency by reducing serialization/transfer overhead
 
 ---
 
@@ -348,7 +355,8 @@ services:
 2. **Caching**: Redis for repeated routes
 3. **Real-Time Prices**: Integrate with live fuel price APIs
 4. **Safety Mode**: Implement 4-hour segment limits (see ADR 0003)
-5. **Route Visualization**: GeoJSON rendering in frontend
+5. **Adaptive Geometry Tolerance**: Dynamic RDP tolerance by route length/client use-case
+6. **Route Visualization**: GeoJSON rendering in frontend
 
 ### But For This Assessment
 Focus on:

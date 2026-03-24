@@ -1,7 +1,7 @@
 # Performance Optimization Results
 
-**Date:** 2026-02-11  
-**Branch:** `feature/phase6-performance-optimization`  
+**Date:** 2026-02-11
+**Branch:** `feature/phase6-performance-optimization`
 **Optimizations:** Redis Caching, Composite DB Indexes
 
 ---
@@ -16,7 +16,7 @@
 
 **Key Achievements:**
 - **Redis Caching:** 98.3% improvement for repeated routes (1665ms → 28ms)
-- **200-Mile Skip:** 79.9% improvement for uncached requests (2397ms → 481ms)  
+- **200-Mile Skip:** 79.9% improvement for uncached requests (2397ms → 481ms)
 - **Combined:** **89.4% overall improvement** with realistic cache hit rates
 
 ---
@@ -147,7 +147,7 @@ For low concurrency, the overhead of Python's GIT and context switching outweigh
 ## 🔮 Future Optimizations (ADR-007)
 
 ### Self-Hosted ORS (Production)
-**Current:** Public ORS in Germany  
+**Current:** Public ORS in Germany
 **Proposed:** AWS São Paulo instance
 
 **Expected Impact:**
@@ -200,3 +200,40 @@ docker-compose exec web python manage.py benchmark_cached
 - Redis already configured in `base.py` (django-redis)
 - Cache invalidation strategy: 1-hour TTL (can be adjusted)
 - Geographic variance: LA routes benefit most from caching (popular query)
+
+---
+
+## 🔄 2026-03-24 Update (RDP Geometry Simplification)
+
+We introduced an additional optimization based on **Ramer-Douglas-Peucker (100m tolerance)**.
+
+### What changed
+- Route geometry is simplified before API response serialization.
+- Setting added: `GEOMETRY_SIMPLIFICATION_TOLERANCE_METERS` (default `100`).
+- Benchmark baseline command was corrected to force true cold runs (`cache.clear()` each iteration).
+
+### Corrected benchmark data (after baseline fix)
+
+**Command:** `docker-compose exec web python manage.py benchmark_baseline`
+
+| Route | Iterations | Avg (ms) | Min (ms) | Max (ms) |
+|-------|------------|----------|----------|----------|
+| LA → Las Vegas (~270mi) | 3 | 1801.1 | 1663.8 | 2052.7 |
+| NY → Miami (~1280mi) | 3 | 2278.7 | 2043.3 | 2475.4 |
+| Chicago → Houston (~1080mi) | 3 | 2158.8 | 2021.7 | 2350.4 |
+| **Overall Average** | - | **2079.5** | - | - |
+
+**Command:** `docker-compose exec web python manage.py benchmark_cached`
+
+| Test Type | Iterations | Avg (ms) | Improvement |
+|-----------|------------|----------|-------------|
+| **Cache MISS** (first request) | 3 | 1720.2 | - |
+| **Cache HIT** (subsequent) | 10 | 20.7 | **98.8% faster** |
+
+### Payload and latency impact on long route (NY -> LA)
+- Pretty JSON size: **86,682 lines -> 7,271 lines** (~**91.6% reduction**)
+- User-reported cached latency in Postman: **~116ms -> ~16ms**
+
+### Interpretation
+- Cold path remains dominated by external API + intercontinental network latency.
+- RDP delivers strongest gains on response size and cached latency.

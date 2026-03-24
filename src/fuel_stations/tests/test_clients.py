@@ -2,7 +2,7 @@
 
 from unittest.mock import Mock, patch
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from requests.exceptions import (  # type: ignore[import-untyped]
     RequestException,
     Timeout,
@@ -218,3 +218,34 @@ class ORSClientDirectionsTest(TestCase):
         self.assertEqual(result["geometry"][0][1], -89.65)
         self.assertEqual(result["geometry"][1][0], 38.62)
         self.assertEqual(result["geometry"][1][1], -90.19)
+
+    @override_settings(GEOMETRY_SIMPLIFICATION_TOLERANCE_METERS=100.0)
+    @patch("fuel_stations.clients.openrouteservice.requests.Session.post")
+    def test_directions_simplifies_dense_geometry(self, mock_post: Mock) -> None:
+        """Test that dense geometry is simplified using configured tolerance."""
+        dense_coordinates = [
+            [-118.0000, 34.0000],
+            [-117.9998, 34.0002],
+            [-117.9996, 34.0004],
+            [-117.9994, 34.0006],
+            [-117.9992, 34.0008],
+            [-117.9990, 34.0010],
+        ]
+
+        mock_response = Mock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {
+            "features": [
+                {
+                    "properties": {"summary": {"distance": 10000, "duration": 900}},
+                    "geometry": {"coordinates": dense_coordinates},
+                }
+            ]
+        }
+        mock_post.return_value = mock_response
+
+        result = self.ors_client.get_directions(34.0, -118.0, 34.001, -117.999)
+
+        self.assertLess(len(result["geometry"]), len(dense_coordinates))
+        self.assertEqual(result["geometry"][0], (34.0, -118.0))
+        self.assertEqual(result["geometry"][-1], (34.001, -117.999))

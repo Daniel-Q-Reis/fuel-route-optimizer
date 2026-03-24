@@ -4,6 +4,7 @@ import time
 from typing import Any
 
 import requests  # type: ignore
+from django.core.cache import cache
 from django.core.management.base import BaseCommand
 from tqdm import tqdm
 
@@ -51,12 +52,17 @@ class Command(BaseCommand):
         # Warmup
         self.stdout.write("🔥 Warmup request...")
         requests.post(url, json=test_routes[0], timeout=30)
+        cache.clear()
+        self.stdout.write(
+            "🧹 Cache cleared. Running TRUE cold benchmark (no cache hits)."
+        )
 
         # Benchmarks
         for route in tqdm(test_routes, desc="Running benchmarks"):
             times: list[float] = []
 
             for _ in range(3):  # 3 iterations
+                cache.clear()  # Force cold path on every iteration
                 start = time.time()
                 response = requests.post(url, json=route, timeout=30)
                 elapsed = (time.time() - start) * 1000  # ms

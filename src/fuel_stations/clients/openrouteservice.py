@@ -4,8 +4,11 @@ from typing import Any
 
 import requests  # type: ignore[import-untyped]
 from decouple import config
+from django.conf import settings
 from requests.adapters import HTTPAdapter  # type: ignore[import-untyped]
 from urllib3.util.retry import Retry
+
+from fuel_stations.utils.geo import simplify_geometry
 
 
 class GeocodingError(Exception):
@@ -146,6 +149,9 @@ class ORSClient:
         geometry_raw = feature["geometry"]["coordinates"]
         # Convert [lon, lat] to (lat, lon) tuples for memory efficiency
         geometry = [(coord[1], coord[0]) for coord in geometry_raw]
+
+        tolerance_miles = settings.GEOMETRY_SIMPLIFICATION_TOLERANCE_METERS / 1609.344
+        geometry = simplify_geometry(geometry, tolerance_miles)
 
         return {
             "distance_miles": distance_miles,

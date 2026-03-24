@@ -34,6 +34,13 @@ We identified critical real-world constraints and implemented solutions that go 
 - **Tuple vs Dict Optimization:** Switched geometry storage from Dictionaries to Tuples to reduce memory overhead and serialization cost.
   - **Impact:** **11.5% reduction** in processing time (28ms → 24ms for hot cache). A 13% efficiency gain.
 
+### 3.1. Geometry Compression with RDP (ADR-008)
+**The Problem:** Long routes (NY -> LA) returned massive geometry payloads (~86k lines pretty JSON), increasing serialization and transfer overhead.
+**The Solution:** Implemented **Ramer-Douglas-Peucker** simplification with 100m tolerance before API response.
+- **Impact (Payload):** **86,682 -> 7,271 lines** (~**91.6% reduction**).
+- **Impact (Cached UX):** User-reported NY -> LA cached latency improved from **~116ms to ~16ms**.
+- **Reference:** [ADR-008: Route Geometry Simplification](docs/adr/0008-route-geometry-simplification-rdp.md)
+
 
 ### 4. Failed Experiment: Async Parallelism
 **Hypothesis:** Using `concurrent.futures` with 3 workers would speed up station searches.
@@ -53,6 +60,8 @@ We benchmarked the system under rigorous conditions (Docker + Postgres 16).
 | **LA → Vegas** | 2,745ms | 1,696ms | 129ms | 114ms | **24x** |
 | **Chicago → Houston** | 2,049ms | 1481ms | 62ms | 55ms | **37x** |
 | **Average Latency** | **2,397ms** | **1588ms** | **96ms** | **84ms** | **29x** |
+
+> Updated benchmark methodology now enforces true cold runs (cache cleared before each iteration) to avoid cache contamination in baseline numbers. See `docs/performance/baseline_benchmark.md`.
 
 > **"The Sieve Approach":** By implementing a geometry-aware skip logic (looping only from mile 200+), we reduced complexity by 40% without sacrificing the 100% precision required for safety calculations.
 

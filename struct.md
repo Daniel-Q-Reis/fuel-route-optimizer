@@ -15,7 +15,9 @@ fuel-route-optimizer/
 │   │   ├── 0003-driver-safety-vs-range-optimization.md
 │   │   ├── 0004-route-optimization-algorithm.md
 │   │   ├── 0005-spatial-queries-strategy.md
-│   │   └── 0006-database-query-performance.md
+│   │   ├── 0006-database-query-performance.md
+│   │   ├── 0007-geographic-data-ingestion-strategy.md
+│   │   └── 0008-route-geometry-simplification-rdp.md
 │   └── DOCKER.md                     # (KEEP if exists)
 │
 ├── logs/                             # Application logs (gitignored)
