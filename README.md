@@ -333,6 +333,10 @@ docker-compose -f docker-compose.prod.yml up -d --build
   - [ADR-004: Route Optimization Algorithm Selection](docs/adr/0004-route-optimization-algorithm-selection.md)
   - [ADR-005: Spatial Query Strategy](docs/adr/0005-spatial-query-strategy-without-postgis.md)
   - [ADR-008: Route Geometry Simplification (RDP)](docs/adr/0008-route-geometry-simplification-rdp.md)
+- **Performance Deep Dives:** [`docs/performance/`](docs/performance/)
+  - [Optimization Results](docs/performance/optimization_results.md)
+  - [Algorithm Optimization](docs/performance/algorithm_optimization.md)
+  - [Future Performance Improvements Playbook](docs/performance/future_performance_improvements.md)
 - **Execution Roadmap:** [`ROADMAP-EXEC.md`](ROADMAP-EXEC.md)
 
 ---
