@@ -42,6 +42,12 @@ A Django-based REST API that optimizes fuel stops for long-distance routes in th
   - **Redis Caching:** 1-hour TTL for processed routes.
   - **Tuples Optimization:** Reduced memory footprint by converting dictionary geometry to tuples.
   - **Algorithm Skip:** Skips first 200 miles of geometry iteration (mathematically safe) for 40% CPU reduction.
+  - **RDP Geometry Simplification (100m):** Compresses long-route geometry while preserving shape.
+
+**Latest measured gains (2026-03-24):**
+- **NY -> LA payload size:** ~86,682 -> ~7,271 pretty JSON lines (**~91.6% reduction**)
+- **NY -> LA cached latency (user-reported):** ~116ms -> ~16ms
+- **Benchmark (command-based):** cache hit average ~20.7ms
 
 ---
 
@@ -326,6 +332,7 @@ docker-compose -f docker-compose.prod.yml up -d --build
   - [ADR-003: Driver Safety vs Range Optimization](docs/adr/0003-driver-safety-vs-range-optimization.md)
   - [ADR-004: Route Optimization Algorithm Selection](docs/adr/0004-route-optimization-algorithm-selection.md)
   - [ADR-005: Spatial Query Strategy](docs/adr/0005-spatial-query-strategy-without-postgis.md)
+  - [ADR-008: Route Geometry Simplification (RDP)](docs/adr/0008-route-geometry-simplification-rdp.md)
 - **Execution Roadmap:** [`ROADMAP-EXEC.md`](ROADMAP-EXEC.md)
 
 ---

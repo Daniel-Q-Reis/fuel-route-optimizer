@@ -1,42 +1,56 @@
-# Performance Benchmark - Phase 6 Optimizations
+# Performance Benchmark - Corrected Cold vs Cached
 
-**Date:** 2026-02-11
+**Date:** 2026-03-24
 **Environment:** Docker + PostgreSQL 16 + Public ORS API
-**Branch:** `feature/phase6-performance-optimization`
-**Optimizations:** Redis Caching + Tuples (Memory/Speed)
+**Branch:** `feature/geometry-simplification-100m`
+**Optimizations:** Redis Caching + Tuples + RDP Geometry Simplification (100m)
 
 ---
 
 ## 📊 Results Summary
 
-This benchmark measures the impact of **Redis Caching** (Major) and **Tuples Optimization** (Micro).
+This benchmark uses the project management commands and reflects a corrected methodology for true cold execution.
 
-**Methodology:**
-- **Baseline (Cold):** Initial requests without cache (Network + API overhead).
-- **Baseline (Hot Cache - Est):** Extrapolated based on ~11.5% overhead observed in dictionary vs tuple serialization.
-- **Tuples (Hot Cache - Actual):** Final measured performance with both optimizations active.
+### 1) True Cold Baseline (`benchmark_baseline`)
 
-| Route | Baseline (Cold) | Baseline (Hot Cache Est)* | Tuples (Hot Cache) | Improvement (Tuples) | Total Speedup |
-|-------|-----------------|---------------------------|--------------------|----------------------|---------------|
-| **LA → Las Vegas** | ~26.8 ms | ~27.0 ms | **23.7 ms** | **-12.2%** | 1.1x |
-| **NY → Miami** | ~790.4 ms | ~67.0 ms | **59.3 ms** | **-11.5%** | **13x** |
-| **Chicago → Houston** | ~758.5 ms | ~62.5 ms | **55.3 ms** | **-11.5%** | **13x** |
+| Route | Avg (ms) | Min (ms) | Max (ms) |
+|-------|----------|----------|----------|
+| **LA -> Las Vegas (~270mi)** | **1801.1** | 1663.8 | 2052.7 |
+| **NY -> Miami (~1280mi)** | **2278.7** | 2043.3 | 2475.4 |
+| **Chicago -> Houston (~1080mi)** | **2158.8** | 2021.7 | 2350.4 |
+| **Overall** | **2079.5** | - | - |
 
-*\*Estimated Baseline Cached = Tuples Cached * 1.13 (reversing the observed 11.5-13% gain from Tuples)*
+### 2) Cached Benchmark (`benchmark_cached`)
+
+| Scenario | Avg (ms) |
+|----------|----------|
+| **Cache MISS** | **1720.2** |
+| **Cache HIT** | **20.7** |
+
+**Cache improvement:** ~**98.8%** (MISS -> HIT)
 
 ---
 
-## 🔍 Performance Breakdown
+## 🔍 Important Methodology Note
 
-### 1. The "Big Win": Redis Caching
-The primary performance leap comes from **caching** the heavy OpenRouteService API calls.
-- **Impact:** Reduces response time from **~800ms** to **~67ms** (12x faster).
-- **Mechanism:** Bypasses external HTTP requests and round-trip latency to Germany.
+Previous baseline records mixed cold and hot values because cache was not cleared before every iteration.
 
-### 2. The "Refinement": Tuples Optimization
-Switching from Dictionaries `{'lat': x, 'lon': y}` to Tuples `(lat, lon)` provided a measurable efficiency gain on top of the cache.
-- **Impact:** Reduces processing time from **~67ms** to **~59ms** (~11.5% faster).
-- **Mechanism:** Faster serialization/deserialization of geometry data in Python/Django and reduced memory footprint.
+The benchmark command was updated to enforce a true cold path:
+- `cache.clear()` after warmup
+- `cache.clear()` before each iteration in `benchmark_baseline`
+
+This prevents accidental ~15-30ms cache hits from contaminating cold metrics.
+
+---
+
+## 📦 Geometry Payload Reduction (RDP)
+
+For NY -> LA (longest common demo route):
+- Pretty JSON lines: **86,682 -> 7,271**
+- Reduction: **~91.6%**
+
+User-reported cached latency in Postman:
+- **~116ms -> ~16ms** on NY -> LA
 
 ---
 
@@ -66,4 +80,6 @@ with concurrent.futures.ThreadPoolExecutor(max_workers=3) as executor:
 ---
 
 ## ✅ Recommendation
-Proceed with the **Tuples Optimization** (validated) and repair the regression tests.
+- Keep Redis caching as primary latency optimization.
+- Keep tuple geometry representation.
+- Keep RDP simplification at 100m by default and tune via env var when needed.

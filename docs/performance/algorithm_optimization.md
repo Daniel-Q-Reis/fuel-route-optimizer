@@ -1,7 +1,7 @@
 # Algorithm Optimization: 200-Mile Skip (Sieve-Inspired)
 
-**Date:** 2026-02-11  
-**Optimization:** Skip first 200 miles of geometry iteration  
+**Date:** 2026-02-11
+**Optimization:** Skip first 200 miles of geometry iteration
 **Inspiration:** Sieve of Eratosthenes (skip impossible candidates)
 
 ---
@@ -102,7 +102,7 @@ Time: O(n × m)
 Time: O(0.6n × m)
   Initial skip: O(n) one-time cost
   Main loop: 40% fewer iterations
-  
+
 Break-even: ~150 geometry points
 Reality: Most routes have 1000+ points → always profitable
 ```
@@ -203,3 +203,33 @@ geometry = [(c[1], c[0]) for c in coordinates]
 - AWS Lambda: 40% fewer compute seconds
 - Database: 40% fewer spatial queries
 - CDN cache hits: Higher (faster responses = better UX)
+
+---
+
+## ⚡ Optimization 3: RDP Geometry Simplification (100m)
+
+### Problem
+Long routes returned very dense geometry from ORS, inflating payload and cached response time.
+
+### Solution
+Apply **Ramer-Douglas-Peucker** simplification with configurable tolerance:
+
+```python
+tolerance_miles = settings.GEOMETRY_SIMPLIFICATION_TOLERANCE_METERS / 1609.344
+geometry = simplify_geometry(geometry, tolerance_miles)
+```
+
+Default setting:
+
+```bash
+GEOMETRY_SIMPLIFICATION_TOLERANCE_METERS=100
+```
+
+### Impact (NY -> LA)
+- Pretty JSON lines: **86682 -> 7271** (~**91.6% smaller**)
+- User-reported cached latency: **~116ms -> ~16ms**
+
+### Why this matters
+- Cold path is still dominated by external network/API time.
+- Cached path benefits directly from less serialization and less transfer.
+- This optimization is complementary to Redis caching and tuple storage.

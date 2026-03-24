@@ -46,6 +46,12 @@ SAFETY_MARGIN_PERCENTAGE = config("SAFETY_MARGIN_PERCENTAGE", default=0.0, cast=
 EFFECTIVE_RANGE_MILES = MAX_VEHICLE_RANGE_MILES * (1 - SAFETY_MARGIN_PERCENTAGE)
 MPG = 10  # Miles per gallon (fuel consumption rate)
 
+# Route geometry optimization (Ramer-Douglas-Peucker)
+# 100m tolerance significantly reduces response payload for long routes
+GEOMETRY_SIMPLIFICATION_TOLERANCE_METERS = config(
+    "GEOMETRY_SIMPLIFICATION_TOLERANCE_METERS", default=100.0, cast=float
+)
+
 # Application definition
 # ------------------------------------------------------------------------------
 DJANGO_APPS = [
